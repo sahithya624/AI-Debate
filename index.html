@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤝 AI Debate Partner + ELI5 Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a2e 0%, #16213e 50%, #0f3460 100%);
+            background-attachment: fixed;
+        }
+
+        .glass-card {
+            background: rgba(10, 10, 46, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            background: rgba(10, 10, 46, 0.95);
+            border: 1px solid rgba(79, 172, 254, 0.3);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .message-user {
+            background: linear-gradient(135deg, rgba(79, 172, 254, 0.2) 0%, rgba(0, 242, 254, 0.2) 100%);
+            border-left: 4px solid #4facfe;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            animation: slideInRight 0.3s ease;
+        }
+
+        .message-ai {
+            background: linear-gradient(135deg, rgba(147, 51, 234, 0.2) 0%, rgba(219, 39, 119, 0.2) 100%);
+            border-left: 4px solid #9333ea;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            animation: slideInLeft 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideInLeft {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        textarea, input, select {
+            background: rgba(22, 33, 62, 0.6) !important;
+            border: 1px solid rgba(79, 172, 254, 0.3) !important;
+            color: #fff !important;
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            background: rgba(22, 33, 62, 0.9) !important;
+            border: 1px solid rgba(79, 172, 254, 0.6) !important;
+            box-shadow: 0 0 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .strength-meter {
+            height: 8px;
+            background: rgba(79, 172, 254, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .strength-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            transition: width 0.5s ease;
+        }
+
+        .chat-container {
+            height: 500px;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: rgba(79, 172, 254, 0.1);
+            border-radius: 4px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: rgba(79, 172, 254, 0.3);
+            border-radius: 4px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-for {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-against {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 1rem;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #4facfe;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #94a3b8;
+        }
+
+        .tab-btn.active {
+            border-bottom-color: #4facfe;
+            color: #4facfe;
+        }
+
+        .eli5-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .pulse {
+            animation: pulse-animation 2s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body class="text-gray-100">
+    <!-- Navbar -->
+    <nav class="glass-card sticky top-0 z-50 backdrop-blur-xl border-b border-blue-500/30">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="text-3xl">🤝⚔️📚</div>
+                    <div>
+                        <h1 class="text-2xl font-bold gradient-text">Debate & Learn</h1>
+                        <p class="text-xs text-gray-400">Debate Smarter. Understand Deeper.</p>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center gap-2 text-sm">
+    <span class="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-xs font-medium">
+        💡 Critical Thinking Tool
+    </span>
+    <button onclick="logout()" class="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm hover:bg-red-500/30 ml-4">
+        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+    </button>
+</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="max-w-7xl mx-auto px-4 pt-12 pb-8">
+        <div class="text-center mb-8">
+            <h2 class="text-5xl md:text-6xl font-bold mb-4 gradient-text">
+                Debate. Explain. Learn.
+            </h2>
+            <p class="text-gray-300 text-lg max-w-3xl mx-auto">
+                Challenge your thinking through live debates with AI opponent. Simplify any complex topic instantly. 
+                <span class="text-blue-400 font-bold">Master critical thinking and clear communication.</span>
+            </p>
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="grid md:grid-cols-2 gap-4 max-w-3xl mx-auto mb-8">
+            <div class="glass-card rounded-lg p-4 border border-blue-500/20">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="feature-icon">🤝</div>
+                    <div>
+                        <h4 class="font-bold">Live Debates</h4>
+                        <p class="text-xs text-gray-400">Challenge AI with strong arguments</p>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card rounded-lg p-4 border border-blue-500/20">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="feature-icon">📚</div>
+                    <div>
+                        <h4 class="font-bold">ELI5 Converter</h4>
+                        <p class="text-xs text-gray-400">Simplify any complex topic</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 pb-12">
+        <!-- Tab Navigation -->
+        <div class="flex gap-4 mb-6 border-b border-blue-500/30">
+            <button class="tab-btn active" data-tab="debate">
+                <i class="fas fa-users-slash mr-2"></i> Debate Arena
+            </button>
+            <button class="tab-btn" data-tab="eli5">
+                <i class="fas fa-book-open mr-2"></i> ELI5 Converter
+            </button>
+        </div>
+
+        <!-- Debate Tab -->
+        <div id="debate-tab" class="tab-content">
+            <!-- Setup Panel -->
+            <div id="debateSetup" class="glass-card rounded-2xl p-8 border border-blue-500/30 max-w-3xl mx-auto">
+                <div class="mb-6">
+                    <h3 class="text-2xl font-bold mb-2 flex items-center gap-2">
+                        <i class="fas fa-fire text-blue-400"></i> Start Your Debate
+                    </h3>
+                    <p class="text-gray-400 text-sm">Pick a topic, choose your stance, and debate AI</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">
+                            <i class="fas fa-comments"></i> Debate Topic
+                        </label>
+                        <input 
+                            type="text" 
+                            id="topicInput"
+                            class="w-full px-4 py-3 rounded-lg text-sm"
+                            placeholder="e.g., 'AI will replace most jobs by 2030'"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">
+                            <i class="fas fa-balance-scale"></i> Your Position
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button id="positionFor" class="px-6 py-3 rounded-lg border-2 border-green-500/30 hover:bg-green-500/20 transition-all">
+                                <span class="badge badge-for">FOR</span>
+                                <p class="text-xs mt-2 text-gray-400">Arguing in favor</p>
+                            </button>
+                            <button id="positionAgainst" class="px-6 py-3 rounded-lg border-2 border-red-500/30 hover:bg-red-500/20 transition-all">
+                                <span class="badge badge-against">AGAINST</span>
+                                <p class="text-xs mt-2 text-gray-400">Arguing against</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-300 mb-2">
+                            <i class="fas fa-chess"></i> Debate Mode
+                        </label>
+                        <select id="debateMode" class="w-full px-4 py-3 rounded-lg text-sm">
+                            <option value="devils_advocate">😈 Devil's Advocate</option>
+                            <option value="socratic">🤔 Socratic Method</option>
+                            <option value="formal">🎓 Formal Debate</option>
+                        </select>
+                    </div>
+
+                    <button 
+                        id="startDebateBtn" 
+                        class="w-full btn-primary text-white font-bold py-3 px-6 rounded-lg text-lg flex items-center justify-center gap-2"
+                    >
+                        <i class="fas fa-play"></i> Start Debate
+                    </button>
+                </div>
+            </div>
+
+            <!-- Debate Arena -->
+            <div id="debateArena" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Chat Area -->
+                    <div class="lg:col-span-2 glass-card rounded-2xl border border-blue-500/30 overflow-hidden">
+                        <!-- Header -->
+                        <div class="p-4 border-b border-blue-500/30 bg-blue-500/10">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="font-bold text-lg" id="debateTopicDisplay"></h3>
+                                    <div class="flex gap-2 mt-1">
+                                        <span class="badge" id="userPositionBadge"></span>
+                                        <span class="text-xs text-gray-400">vs</span>
+                                        <span class="badge" id="aiPositionBadge"></span>
+                                    </div>
+                                </div>
+                                <button id="endDebateBtn" class="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm hover:bg-red-500/30 transition-all">
+                                    <i class="fas fa-stop"></i> End
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Chat -->
+                        <div id="chatContainer" class="chat-container bg-gray-900/30"></div>
+
+                        <!-- Typing -->
+                        <div id="typingIndicator" class="hidden typing-indicator">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+
+                        <!-- Input -->
+                        <div class="p-4 border-t border-blue-500/30">
+                            <div class="flex gap-2">
+                                <textarea 
+                                    id="messageInput"
+                                    class="flex-1 px-4 py-3 rounded-lg text-sm resize-none"
+                                    placeholder="Make your argument..."
+                                    rows="2"
+                                ></textarea>
+                                <button 
+                                    id="sendBtn" 
+                                    class="btn-primary text-white font-bold px-6 rounded-lg"
+                                >
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Panel -->
+                    <div class="glass-card rounded-2xl p-6 border border-blue-500/30">
+                        <h4 class="font-bold mb-4 flex items-center gap-2">
+                            <i class="fas fa-chart-line text-blue-400 pulse"></i> Debate Stats
+                        </h4>
+
+                        <div class="mb-6">
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-gray-400">Argument Strength</span>
+                                <span class="font-bold text-blue-400" id="strengthValue">0%</span>
+                            </div>
+                            <div class="strength-meter">
+                                <div id="strengthFill" class="strength-fill" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-6 p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
+                            <div class="text-sm text-gray-400">Exchanges</div>
+                            <div class="text-2xl font-bold text-blue-400" id="exchangeCount">0</div>
+                        </div>
+
+                        <div class="p-3 bg-purple-500/10 rounded-lg border border-purple-500/20 mb-4">
+                            <div class="text-sm font-bold text-purple-400 mb-2">💡 Debate Tips</div>
+                            <ul class="text-xs text-gray-400 space-y-1">
+                                <li>• Support with reasoning</li>
+                                <li>• Address counterarguments</li>
+                                <li>• Ask clarifying questions</li>
+                                <li>• Avoid logical fallacies</li>
+                                <li>• Stay respectful</li>
+                            </ul>
+                        </div>
+
+                        <div id="fallaciesSection" class="hidden p-3 bg-orange-500/10 rounded-lg border border-orange-500/20">
+                            <div class="text-sm font-bold text-orange-400 mb-2">⚠️ Issues</div>
+                            <ul id="fallaciesList" class="text-xs text-gray-400 space-y-1"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ELI5 Tab -->
+        <div id="eli5-tab" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Input -->
+                <div class="glass-card rounded-2xl p-8 border border-blue-500/30">
+                    <div class="mb-6">
+                        <h3 class="text-2xl font-bold mb-2 flex items-center gap-2">
+                            <i class="fas fa-book text-purple-400"></i> Simplify Any Topic
+                        </h3>
+                        <p class="text-gray-400 text-sm">Paste complex text and get simple explanations</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-300 mb-2">
+                                <i class="fas fa-layer-group"></i> Simplification Level
+                            </label>
+                            <select id="eli5Level" class="w-full px-4 py-3 rounded-lg text-sm">
+                                <option value="kid">👶 Like I'm 5 (Kindergarten)</option>
+                                <option value="teen">👦 Like I'm a Teenager</option>
+                                <option value="adult_simple">👨 Adult Simple (No jargon)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-300 mb-2">
+                                <i class="fas fa-file-alt"></i> Text to Simplify
+                            </label>
+                            <textarea 
+                                id="eli5Input"
+                                class="w-full h-64 px-4 py-3 rounded-lg text-sm resize-none"
+                                placeholder="Paste complex text, code, documentation, or any topic here..."
+                            ></textarea>
+                        </div>
+
+                        <button 
+                            id="simplifyBtn" 
+                            class="w-full btn-secondary text-white font-bold py-3 px-6 rounded-lg text-lg flex items-center justify-center gap-2"
+                        >
+                            <i class="fas fa-wand-magic-sparkles"></i> Simplify
+                        </button>
+
+                        <div id="eli5Loading" class="hidden flex items-center justify-center gap-2 text-purple-400">
+                            <i class="fas fa-spinner spinner"></i>
+                            <span>Making it simple...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output -->
+                <div class="glass-card rounded-2xl p-8 border border-blue-500/30">
+                    <div class="mb-6">
+                        <h3 class="text-2xl font-bold mb-2 flex items-center gap-2">
+                            <i class="fas fa-lightbulb text-yellow-400"></i> Simple Explanation
+                        </h3>
+                    </div>
+
+                    <!-- Simple Explanation -->
+                    <div id="simpleExpSection" class="hidden">
+                        <div class="eli5-card">
+                            <div class="text-sm font-bold text-purple-400 mb-2">📖 In Simple Terms</div>
+                            <p id="simpleExplanation" class="text-sm text-gray-200"></p>
+                        </div>
+
+                        <!-- Analogies -->
+                        <div class="eli5-card">
+                            <div class="text-sm font-bold text-purple-400 mb-3">💡 Think of It Like...</div>
+                            <ul id="analogiesList" class="space-y-2"></ul>
+                        </div>
+
+                        <!-- Key Points -->
+                        <div class="eli5-card">
+                            <div class="text-sm font-bold text-purple-400 mb-3">🎯 Key Points</div>
+                            <ul id="keyPointsList" class="space-y-2"></ul>
+                        </div>
+
+                        <!-- Questions -->
+                        <div class="eli5-card">
+                            <div class="text-sm font-bold text-purple-400 mb-3">❓ Think About</div>
+                            <ul id="questionsList" class="space-y-2"></ul>
+                        </div>
+
+                        <button id="copyEli5Btn" class="w-full mt-4 bg-gray-700/50 hover:bg-gray-600/50 text-white font-medium py-2 px-4 rounded-lg transition-all">
+                            <i class="fas fa-copy"></i> Copy Explanation
+                        </button>
+                    </div>
+
+                    <div id="eli5Placeholder" class="text-gray-500 text-center py-12">
+                        <i class="fas fa-smile text-4xl mb-4 block"></i>
+                        Paste text and click Simplify
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="glass-card border-t border-blue-500/30 mt-12 py-8 text-center text-gray-400 text-sm">
+        <p>Built with <span class="text-blue-400">💡</span> using Groq + Llama 3.3</p>
+        <p class="text-xs mt-2">Debate Smarter. Learn Deeper. Think Critically.</p>
+    </footer>
+
+    <script>
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+    window.location.href = '/';
+}
+
+function logout() {
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('user');
+    window.location.href = '/';
+}
+
+        const API_URL = 'http://localhost:8005';
+        let conversationHistory = [];
+        let currentTopic = '';
+        let userPosition = '';
+        let debateMode = '';
+        let exchangeCount = 0;
+        let currentEli5 = null;
+
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.getAttribute('data-tab');
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                document.getElementById(`${tab}-tab`).classList.remove('hidden');
+            });
+        });
+
+        // Debate Position Selection
+        document.getElementById('positionFor').addEventListener('click', () => {
+            userPosition = 'for';
+            document.getElementById('positionFor').classList.add('bg-green-500/20', 'border-green-500');
+            document.getElementById('positionAgainst').classList.remove('bg-red-500/20', 'border-red-500');
+        });
+
+        document.getElementById('positionAgainst').addEventListener('click', () => {
+            userPosition = 'against';
+            document.getElementById('positionAgainst').classList.add('bg-red-500/20', 'border-red-500');
+            document.getElementById('positionFor').classList.remove('bg-green-500/20', 'border-green-500');
+        });
+
+        // Start Debate
+        document.getElementById('startDebateBtn').addEventListener('click', async () => {
+            currentTopic = document.getElementById('topicInput').value.trim();
+            debateMode = document.getElementById('debateMode').value;
+
+            if (!currentTopic) {
+                alert('Please enter a debate topic!');
+                return;
+            }
+
+            if (!userPosition) {
+                alert('Please choose your position!');
+                return;
+            }
+
+            document.getElementById('debateSetup').classList.add('hidden');
+            document.getElementById('debateArena').classList.remove('hidden');
+
+            document.getElementById('debateTopicDisplay').textContent = currentTopic;
+            document.getElementById('userPositionBadge').textContent = userPosition.toUpperCase();
+            document.getElementById('userPositionBadge').className = `badge badge-${userPosition === 'for' ? 'for' : 'against'}`;
+            
+            const aiPosition = userPosition === 'for' ? 'against' : 'for';
+            document.getElementById('aiPositionBadge').textContent = aiPosition.toUpperCase();
+            document.getElementById('aiPositionBadge').className = `badge badge-${aiPosition === 'for' ? 'for' : 'against'}`;
+
+            await getAIResponse();
+        });
+
+        // Send Message
+        document.getElementById('sendBtn').addEventListener('click', sendMessage);
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        async function sendMessage() {
+            const message = document.getElementById('messageInput').value.trim();
+            if (!message) return;
+
+            addMessage('user', message);
+            document.getElementById('messageInput').value = '';
+            exchangeCount++;
+            document.getElementById('exchangeCount').textContent = exchangeCount;
+
+            conversationHistory.push({ role: 'user', content: message });
+
+            await getAIResponse();
+        }
+
+        async function getAIResponse() {
+            document.getElementById('typingIndicator').classList.remove('hidden');
+            document.getElementById('sendBtn').disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/api/start-debate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: currentTopic,
+                        user_position: userPosition,
+                        debate_mode: debateMode,
+                        conversation_history: conversationHistory
+                    })
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                addMessage('ai', data.ai_response);
+
+                document.getElementById('strengthValue').textContent = data.argument_strength + '%';
+                document.getElementById('strengthFill').style.width = data.argument_strength + '%';
+
+                if (data.logical_fallacies.length > 0) {
+                    document.getElementById('fallaciesSection').classList.remove('hidden');
+                    document.getElementById('fallaciesList').innerHTML = data.logical_fallacies
+                        .map(f => `<li>• ${f}</li>`)
+                        .join('');
+                }
+
+                conversationHistory = data.conversation_history;
+
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            } finally {
+                document.getElementById('typingIndicator').classList.add('hidden');
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        function addMessage(role, content) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = role === 'user' ? 'message-user' : 'message-ai';
+            
+            const header = document.createElement('div');
+            header.className = 'flex items-center gap-2 mb-2';
+            header.innerHTML = `
+                <i class="fas ${role === 'user' ? 'fa-user' : 'fa-robot'} ${role === 'user' ? 'text-blue-400' : 'text-purple-400'}"></i>
+                <span class="font-bold text-sm">${role === 'user' ? 'You' : 'AI Opponent'}</span>
+            `;
+            
+            const text = document.createElement('p');
+            text.className = 'text-sm text-gray-200 whitespace-pre-wrap';
+            text.textContent = content;
+            
+            messageDiv.appendChild(header);
+            messageDiv.appendChild(text);
+            chatContainer.appendChild(messageDiv);
+            
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // End Debate
+        document.getElementById('endDebateBtn').addEventListener('click', () => {
+            if (confirm('End this debate?')) {
+                location.reload();
+            }
+        });
+
+        // ELI5 Simplify
+        document.getElementById('simplifyBtn').addEventListener('click', async () => {
+            const text = document.getElementById('eli5Input').value.trim();
+            const level = document.getElementById('eli5Level').value;
+
+            if (!text) {
+                alert('Please paste some text to simplify!');
+                return;
+            }
+
+            document.getElementById('eli5Loading').classList.remove('hidden');
+            document.getElementById('simplifyBtn').disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/api/eli5`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: text,
+                        complexity_level: level
+                    })
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                currentEli5 = data;
+
+                document.getElementById('eli5Placeholder').classList.add('hidden');
+                document.getElementById('simpleExpSection').classList.remove('hidden');
+
+                document.getElementById('simpleExplanation').textContent = data.simple_explanation;
+                
+                document.getElementById('analogiesList').innerHTML = data.analogies
+                    .map(a => `<li class="text-sm text-gray-200">💡 ${a}</li>`)
+                    .join('');
+                
+                document.getElementById('keyPointsList').innerHTML = data.key_points
+                    .map(p => `<li class="text-sm text-gray-200">✓ ${p}</li>`)
+                    .join('');
+                
+                document.getElementById('questionsList').innerHTML = data.follow_up_questions
+                    .map(q => `<li class="text-sm text-gray-200">❓ ${q}</li>`)
+                    .join('');
+
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            } finally {
+                document.getElementById('eli5Loading').classList.add('hidden');
+                document.getElementById('simplifyBtn').disabled = false;
+            }
+        });
+
+        // Copy ELI5
+        document.getElementById('copyEli5Btn').addEventListener('click', () => {
+            const text = `${currentEli5.simple_explanation}\n\nAnalogies:\n${currentEli5.analogies.join('\n')}\n\nKey Points:\n${currentEli5.key_points.join('\n')}`;
+            navigator.clipboard.writeText(text);
+            document.getElementById('copyEli5Btn').innerHTML = '<i class="fas fa-check"></i> Copied!';
+            setTimeout(() => { 
+                document.getElementById('copyEli5Btn').innerHTML = '<i class="fas fa-copy"></i> Copy Explanation'; 
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
+
